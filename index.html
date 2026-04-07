@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PRDTS Ultimate Dashboard</title>
+
+<style>
+body{margin:0;font-family:Arial;background:#eef3f7;}
+header{background:#0d2b45;color:#fff;padding:20px;text-align:center;font-size:22px;}
+
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;padding:12px;}
+.card{padding:20px;border-radius:15px;color:#fff;box-shadow:0 4px 10px rgba(0,0,0,0.1);}
+.c1{background:#00BCD4;}
+.c2{background:#28a745;}
+.c3{background:#f39c12;}
+.c4{background:#6c757d;}
+
+.section{display:none;padding-bottom:60px;}
+.active{display:block;}
+
+.progress{height:12px;background:#ddd;border-radius:10px;margin:10px;}
+.bar{height:12px;background:#00BCD4;border-radius:10px;width:0%;}
+
+table{width:100%;border-collapse:collapse;}
+th,td{border:1px solid #ddd;padding:8px;text-align:center;}
+th{background:#00BCD4;color:#fff;}
+
+button{padding:8px;margin:5px;border:none;background:#00BCD4;color:#fff;border-radius:5px;}
+
+.nav{position:fixed;bottom:0;width:100%;display:flex;background:#fff;border-top:1px solid #ccc;}
+.nav button{flex:1;background:none;color:#333;font-weight:bold;}
+</style>
+</head>
+
+<body>
+
+<header>PRDTS - Ultimate Dashboard</header>
+
+<div id="home" class="section active">
+<div class="grid">
+<div class="card c1">Total<h2 id="total">0</h2></div>
+<div class="card c2">Réalisés<h2 id="done">0</h2></div>
+<div class="card c3">En cours<h2 id="progress">0</h2></div>
+<div class="card c4">Budget<h2 id="budget">0</h2></div>
+</div>
+
+<div style="padding:10px;">
+<h3>Taux d'exécution</h3>
+<div class="progress"><div id="bar" class="bar"></div></div>
+<b id="percent">0%</b>
+</div>
+</div>
+
+<div id="data" class="section">
+<button onclick="addRow()">➕ Ajouter</button>
+<button onclick="exportData()">📤 Export JSON</button>
+<button onclick="importData()">📥 Import JSON</button>
+
+<table>
+<thead>
+<tr>
+<th>Nom</th>
+<th>Secteur</th>
+<th>Statut</th>
+<th>Budget</th>
+<th>Supprimer</th>
+</tr>
+</thead>
+<tbody id="tbody"></tbody>
+</table>
+</div>
+
+<div class="nav">
+<button onclick="show('home')">Accueil</button>
+<button onclick="show('data')">Données</button>
+</div>
+
+<script>
+
+let data = JSON.parse(localStorage.getItem("prdts_ultimate") || "[]");
+
+function show(p){
+document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+document.getElementById(p).classList.add('active');
+}
+
+function render(){
+let tbody=document.getElementById("tbody");
+tbody.innerHTML="";
+
+let total=0, done=0, progress=0, budget=0;
+
+data.forEach((r,i)=>{
+total++;
+if(r.statut=="Réalisé") done++;
+if(r.statut=="En cours") progress++;
+budget+=Number(r.budget||0);
+
+tbody.innerHTML+=`
+<tr>
+<td contenteditable oninput="edit(${i},'nom',this.innerText)">${r.nom}</td>
+<td contenteditable oninput="edit(${i},'secteur',this.innerText)">${r.secteur}</td>
+<td>
+<select onchange="edit(${i},'statut',this.value)">
+<option ${r.statut=="En cours"?"selected":""}>En cours</option>
+<option ${r.statut=="Réalisé"?"selected":""}>Réalisé</option>
+</select>
+</td>
+<td contenteditable oninput="edit(${i},'budget',this.innerText)">${r.budget}</td>
+<td><button onclick="del(${i})">❌</button></td>
+</tr>`;
+});
+
+let percent = total?Math.round((done/total)*100):0;
+
+document.getElementById("total").innerText=total;
+document.getElementById("done").innerText=done;
+document.getElementById("progress").innerText=progress;
+document.getElementById("budget").innerText=budget;
+document.getElementById("percent").innerText=percent+"%";
+document.getElementById("bar").style.width=percent+"%";
+}
+
+function edit(i,k,v){data[i][k]=v;save();}
+function del(i){data.splice(i,1);save();}
+function addRow(){data.push({nom:"Projet",secteur:"",statut:"En cours",budget:0});save();}
+
+function save(){
+localStorage.setItem("prdts_ultimate",JSON.stringify(data));
+render();
+}
+
+function exportData(){
+let blob=new Blob([JSON.stringify(data)],{type:"application/json"});
+let a=document.createElement("a");
+a.href=URL.createObjectURL(blob);
+a.download="data.json";
+a.click();
+}
+
+function importData(){
+let input=document.createElement("input");
+input.type="file";
+input.onchange=e=>{
+let file=e.target.files[0];
+let reader=new FileReader();
+reader.onload=()=>{
+data=JSON.parse(reader.result);
+save();
+};
+reader.readAsText(file);
+};
+input.click();
+}
+
+render();
+
+</script>
+
+</body>
+</html>
